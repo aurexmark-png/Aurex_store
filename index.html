@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AUREX</title>
+
+<style>
+
+/* INTRO */
+.intro{
+position:fixed;top:0;left:0;width:100%;height:100%;
+background:black;display:flex;justify-content:center;align-items:center;
+z-index:9999;animation:fadeOut 2.5s forwards;
+}
+.intro h1{color:#C9A14A;font-size:60px;}
+@keyframes fadeOut{100%{opacity:0;visibility:hidden;}}
+
+/* BASE */
+body{margin:0;font-family:'Times New Roman',serif;background:#000;color:white;}
+.header{text-align:center;padding:20px;}
+.frase{text-align:center;color:#C9A14A;}
+
+/* CARRUSEL */
+.carousel{display:flex;overflow:hidden;padding:15px;}
+.carousel-track{display:flex;gap:15px;}
+.carousel img{
+width:250px;height:180px;object-fit:cover;
+border:2px solid #C9A14A;border-radius:10px;
+}
+
+/* PRODUCTOS */
+.productos{
+display:grid;grid-template-columns:repeat(2,1fr);
+gap:15px;padding:15px;padding-bottom:80px;
+}
+.producto{
+border:1px solid #C9A14A;margin-bottom:15px;
+padding-bottom:10px;border-bottom:1px solid rgba(201,161,74,0.3);
+cursor:pointer;
+}
+.producto img{width:100%;height:200px;object-fit:cover;}
+.producto h3{color:#C9A14A;}
+
+/* MODAL */
+.modal{
+display:none;position:fixed;top:0;left:0;width:100%;height:100%;
+background:rgba(0,0,0,0.9);justify-content:center;align-items:center;
+z-index:9999;
+}
+.modal-content{
+background:#111;border:2px solid #C9A14A;
+padding:20px;border-radius:10px;max-width:400px;width:90%;
+}
+
+/* FORM */
+button,input,select{
+background:black;color:#C9A14A;border:1px solid #C9A14A;
+padding:8px;margin:5px;
+}
+
+/* MINIATURAS */
+.miniaturas img{width:60px;height:60px;border:2px solid transparent;}
+.miniaturas img.activa{border:2px solid #C9A14A;}
+
+</style>
+</head>
+
+<body>
+
+<div class="intro"><h1>AUREX</h1></div>
+
+<div class="header">
+<img src="logo.png" width="200">
+</div>
+
+<section class="frase">
+<h1>AUREX</h1>
+<p>Elegancia que impone presencia</p>
+</section>
+
+<!-- CARRUSEL -->
+<div class="carousel">
+<div class="carousel-track" id="carouselTrack"></div>
+</div>
+
+<!-- PRODUCTOS -->
+<div class="productos"></div>
+
+<!-- MODAL PRODUCTO -->
+<div class="modal" id="modal">
+<div class="modal-content">
+
+<div class="slider" id="slider"></div>
+<div class="miniaturas" id="miniaturas"></div>
+
+<h3 id="nombreModal"></h3>
+<p id="precioModal"></p>
+<p id="descModal"></p>
+
+<select id="talla">
+<option>S</option><option>M</option><option>L</option>
+</select>
+
+<button onclick="agregar()">Agregar</button>
+<button onclick="cerrarModal()">Cerrar</button>
+
+</div>
+</div>
+
+<!-- CARRITO -->
+<div id="carrito">🛒 0</div>
+
+<div class="modal" id="modalCarrito">
+<div class="modal-content">
+<h3>Pedido</h3>
+<div id="listaCarrito"></div>
+<h4 id="total"></h4>
+<button onclick="vaciar()">Vaciar</button>
+<button onclick="enviarPedido()">Pedir</button>
+<button onclick="cerrarCarrito()">Cerrar</button>
+</div>
+</div>
+
+<!-- WHATSAPP -->
+<div style="position:fixed;bottom:20px;left:50%;transform:translateX(-50%);text-align:center;">
+<a href="https://wa.me/573115054017">
+<img src="https://upload.wikimedia.org/wikipedia/commons/6/6b/WhatsApp.svg" width="40">
+</a>
+<div style="color:#C9A14A;font-size:12px;">311-505-4017</div>
+</div>
+
+<!-- ADMIN -->
+<button onclick="abrirAdmin()" style="position:fixed;bottom:10px;left:10px;">👤</button>
+
+<div id="adminPanel" style="display:none;position:fixed;top:0;left:0;width:100%;height:100%;background:black;padding:20px;">
+<input type="password" id="clave" placeholder="Contraseña">
+<div id="adminContenido" style="display:none;">
+<input id="nombreProd" placeholder="Nombre">
+<input id="precioProd" placeholder="Precio">
+<input id="descProd" placeholder="Descripción">
+<input type="file" id="imgPrincipal">
+<input type="file" id="imgDetalles" multiple>
+<button onclick="guardarProducto()">Guardar</button>
+</div>
+<button onclick="cerrarAdmin()">Cerrar</button>
+</div>
+
+<script>
+
+let productos = JSON.parse(localStorage.getItem("prod")) || [];
+let carrito = JSON.parse(localStorage.getItem("carrito")) || [];
+
+/* CARRUSEL */
+function cargarCarrusel(){
+let track = document.getElementById("carouselTrack");
+let imgs = productos.flatMap(p => p.imagenes || []);
+if(imgs.length===0) imgs=["producto1.jpg","producto2.jpg"];
+
+let unicas=[...new Set(imgs)].slice(0,6);
+let finalImgs=[...unicas,...unicas];
+
+track.innerHTML = finalImgs.map(i=>`<img src="${i}">`).join("");
+
+let scroll=0;
+setInterval(()=>{
+scroll+=0.5;
+track.style.transform=`translateX(-${scroll}px)`;
+if(scroll>=track.scrollWidth/2) scroll=0;
+},20);
+}
+
+/* PRODUCTOS */
+function cargarProductos(){
+let cont=document.querySelector(".productos");
+cont.innerHTML="";
+productos.forEach((p,i)=>{
+cont.innerHTML+=`
+<div class="producto" onclick="abrirModal(${i})">
+<img src="${p.imagenes[0]}">
+<h3>${p.nombre}</h3>
+<p>${p.precio}</p>
+</div>`;
+});
+cargarCarrusel();
+}
+cargarProductos();
+
+/* MODAL */
+let productoActual;
+function abrirModal(i){
+productoActual=productos[i];
+slider.innerHTML=productoActual.imagenes.map(i=>`<img src="${i}">`).join("");
+nombreModal.innerText=productoActual.nombre;
+precioModal.innerText=productoActual.precio;
+descModal.innerText=productoActual.descripcion;
+modal.style.display="flex";
+}
+function cerrarModal(){modal.style.display="none";}
+
+/* CARRITO */
+function agregar(){
+carrito.push({...productoActual,cantidad:1});
+actualizarCarrito();
+}
+
+function actualizarCarrito(){
+let total=0;
+listaCarrito.innerHTML=carrito.map((p,i)=>{
+let precio=parseInt(p.precio)||0;
+total+=precio;
+return `${i+1}. ${p.nombre}`;
+}).join("<br>");
+
+total.innerText="Total: "+total;
+localStorage.setItem("carrito",JSON.stringify(carrito));
+
+let c=document.getElementById("carrito");
+c.style.position="fixed";
+c.style.top="20px";
+c.style.right="20px";
+c.style.background="black";
+c.style.border="2px solid #C9A14A";
+c.style.padding="10px";
+c.style.borderRadius="50px";
+c.innerText="🛒 "+carrito.length;
+c.onclick=()=>modalCarrito.style.display="flex";
+}
+actualizarCarrito();
+
+/* ADMIN */
+function abrirAdmin(){adminPanel.style.display="block";}
+function cerrarAdmin(){adminPanel.style.display="none";}
+document.addEventListener("input",e=>{
+if(e.target.id==="clave"){
+adminContenido.style.display=e.target.value==="1234"?"block":"none";
+}
+});
+
+function guardarProducto(){
+let nombre=nombreProd.value;
+let precio=precioProd.value;
+let descripcion=descProd.value;
+let file=imgPrincipal.files[0];
+
+let reader=new FileReader();
+reader.onload=e=>{
+productos.push({nombre,precio,descripcion,imagenes:[e.target.result]});
+localStorage.setItem("prod",JSON.stringify(productos));
+cargarProductos();
+};
+reader.readAsDataURL(file);
+}
+
+</script>
+
+</body>
+  </html>
