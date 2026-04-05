@@ -186,7 +186,7 @@ cont.innerHTML+=`
 Eliminar
 </button>
 
-</div>;
+</div>
 });
 cargarCarrusel();
 }
@@ -194,7 +194,7 @@ cargarProductos();
 
 /* MODAL */
 let productoActual;
-<script>
+
 function abrirModal(i){
 productoActual=productos[i];
 
@@ -265,6 +265,8 @@ cargarProductos();
 reader.readAsDataURL(file);
 }
 <script>
+}
+
 function eliminarProducto(i){
 if(!confirm("¿Eliminar esta prenda?")) return;
 
@@ -272,6 +274,7 @@ productos.splice(i,1);
 localStorage.setItem("prod",JSON.stringify(productos));
 cargarProductos();
 }
+
 </script>
 
 </script>
